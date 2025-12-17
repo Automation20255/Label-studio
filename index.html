@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Label Generator</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+    <style>
+        /* --- CSS Variables and Global Reset (Deep Teal / Gold Theme) --- */
+        :root {
+            --color-primary: #008080;        /* Deep Teal */
+            --color-primary-dark: #006666;
+            --color-accent: #FFD700;         /* Gold Accent */
+            --color-background-light: #f4f6f9; /* Off-White Background */
+            --color-background-dark: #d2dce6;
+            --color-surface: #ffffff;
+            --color-text-dark: #2c3e50;      /* Dark Navy Text */
+            --color-text-medium: #6c7a89;
+            --shadow-elevation-1: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --transition-duration: 0.3s;
+            --sidebar-width: 360px;
+        }
+
+        /* Dark Mode support (Adjusted for Teal Theme) */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-primary: #4db6ac; /* Lighter Teal for Dark Mode */
+                --color-primary-dark: #26a69a;
+                --color-background-light: #212b36;
+                --color-background-dark: #37474f;
+                --color-surface: #2c3e50;
+                --color-text-dark: #f0f4f8;
+                --color-text-medium: #aab8c2;
+                --shadow-elevation-1: 0 4px 12px rgba(0, 0, 0, 0.4);
+            }
+            body { background-color: var(--color-background-light); }
+            .sidebar { border-right-color: #4b5563; }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--color-text-dark);
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+            transition: background-color var(--transition-duration);
+        }
+        
+        /* --- Header for Developer Credit --- */
+        .developer-credit {
+            margin-top: auto; /* Pushes the credit to the bottom of the sidebar */
+            padding-top: 20px;
+            border-top: 1px solid var(--color-background-dark);
+            text-align: center;
+            font-size: 0.8em;
+            color: var(--color-text-medium);
+        }
+        .developer-credit strong {
+            color: var(--color-primary-dark);
+        }
+
+        /* --- Panel 1: Sidebar (Controls) --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--color-surface);
+            box-shadow: var(--shadow-elevation-1);
+            padding: 30px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            border-right: 1px solid var(--color-background-dark);
+            display: flex; /* Added for the footer push */
+            flex-direction: column; /* Added for the footer push */
+            transition: background-color var(--transition-duration), border-right-color var(--transition-duration);
+        }
+
+        h1 {
+            color: var(--color-primary);
+            font-size: 2em;
+            margin-top: 0;
+            margin-bottom: 25px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid var(--color-primary);
+            font-weight: 700;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+            color: var(--color-text-medium);
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        input[type="number"], input[type="text"], select {
+            padding: 12px 15px;
+            border: 2px solid var(--color-background-dark);
+            border-radius: 8px;
+            width: 100%;
+            font-size: 1em;
+            color: var(--color-text-dark);
+            background-color: var(--color-background-light); /* Slightly off-white background for inputs */
+            transition: border-color var(--transition-duration), box-shadow var(--transition-duration);
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--color-primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 128, 128, 0.3); /* Teal focus shadow */
+        }
+
+        /* --- Button Styling with Professional Hover Animation --- */
+        .btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 700;
+            width: 100%;
+            margin-top: 15px;
+            text-transform: uppercase;
+            box-shadow: var(--shadow-elevation-1);
+            
+            /* Animation properties */
+            transition: background-color var(--transition-duration), transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow var(--transition-duration);
+        }
+
+        .btn-generate {
+            background-color: var(--color-accent); /* Gold */
+            color: var(--color-text-dark); /* Dark text on light gold */
+        }
+        .btn-generate:hover {
+            background-color: #DAA520; /* Darker Gold */
+            transform: translateY(-3px) scale(1.02); /* Pop and lift animation */
+            box-shadow: 0 8px 20px rgba(255, 215, 0, 0.5); /* Stronger gold shadow */
+        }
+
+        .btn-print {
+            background-color: var(--color-primary); /* Deep Teal */
+            color: white;
+        }
+        .btn-print:hover {
+            background-color: var(--color-primary-dark);
+            transform: translateY(-3px) scale(1.02); /* Pop and lift animation */
+            box-shadow: 0 8px 20px rgba(0, 128, 128, 0.5); /* Stronger teal shadow */
+        }
+
+        /* Message Area */
+        #message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            opacity: 0;
+            transition: opacity var(--transition-duration);
+        }
+        
+        /* --- Panel 2: Main Content (Output) --- */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            padding: 40px;
+        }
+
+        .output-container {
+            min-height: 80vh;
+            border-radius: 12px;
+            background-color: var(--color-surface);
+            box-shadow: var(--shadow-elevation-1);
+            padding: 30px;
+            border: 1px solid var(--color-background-dark);
+        }
+
+        .output-container h2 {
+            text-align: center;
+            color: var(--color-primary);
+            margin-bottom: 30px;
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        /* --- Label Layout & Print Perfecting --- */
+        .label-grid {
+            display: grid;
+            gap: 0;
+            padding: 0;
+            margin: 0;
+        }
+
+        .barcode-label {
+            width: 100%; 
+            border: 1px dashed var(--color-background-dark);
+            margin: 0;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            background-color: white; 
+            break-inside: avoid;
+        }
+
+        .label-prefix {
+            font-size: 0.7em;
+            font-weight: 700;
+            color: #374151;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+        }
+
+        .barcode-id {
+            font-size: 0.85em;
+            font-family: 'Roboto Mono', monospace;
+            font-weight: 700;
+            margin: 2px 0 0 0;
+            color: #000;
+        }
+        
+        /* --- A4 PERFECT PRINT STYLES --- */
+        @page {
+            size: A4;
+            margin: 0;
+        }
+        
+        @media print {
+            .sidebar, .btn-print, .main-content h2, #message { display: none; }
+            body, .main-content { display: block; width: 100%; margin: 0; padding: 0; }
+            .output-container, .label-grid { border: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+            
+            .barcode-label {
+                /* Cutter Guidelines: thin, solid gray border */
+                border: 0.5px solid #ccc !important; 
+                margin: 0 !important;
+                padding: 5px;
+                box-shadow: none !important;
+                background-color: white;
+            }
+            .label-prefix, .barcode-id { color: #000 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <header>
+            <h1>📚 Label Studio</h1>
+        </header>
+        
+        <p style="font-size: 0.9em; color: var(--color-text-medium); margin-bottom: 30px;">
+            Set print specifications first, then define your ID range and label content.
+        </p>
+
+        <div id="message" style="display:none;"></div>
+
+        <div class="input-group">
+            <label>Label Dimensions (mm - Consult your sticker sheet!):</label>
+            <div class="input-row">
+                <input type="number" id="labelHeight" value="30" min="10" placeholder="Height (mm)">
+                <input type="number" id="labelColumns" value="3" min="1" max="10" placeholder="Columns">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="barcodeFormat">Barcode Format:</label>
+            <select id="barcodeFormat">
+                <option value="CODE39">CODE 39 (General, flexible IDs)</option>
+                <option value="EAN13">EAN-13 (13-digit, ISBN/Retail)</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label for="prefixText">Label Prefix/Library Name (Optional):</label>
+            <input type="text" id="prefixText" placeholder="e.g., University Archives">
+        </div>
+
+        <div class="input-group">
+            <label>ID Range:</label>
+            <div class="input-row">
+                <input type="number" id="startId" value="1001" min="1" placeholder="Start ID">
+                <input type="number" id="endId" value="1050" min="1" placeholder="End ID">
+            </div>
+        </div>
+        
+        <button class="btn btn-generate" onclick="generateBulkLabels()">
+            <span id="generateButtonText">GENERATE LABELS</span>
+        </button>
+        <button class="btn btn-print" onclick="window.print()">
+            PERFECT PRINT (A4)
+        </button>
+        
+        <footer class="developer-credit">
+            Developed by <strong>Dr. Dhaval Patel</strong>
+            <p style="margin-top: 5px; color: var(--color-text-medium); font-size: 0.75em;">Version 1.2.0</p>
+        </footer>
+    </div>
+
+    <div class="main-content">
+        <div id="outputContainer" class="output-container">
+            <h2>Label Preview Area</h2>
+            <div id="labelGrid" class="label-grid">
+                <div class="loading-placeholder">
+                    ← Set the range and label size to begin.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MM_TO_PX_RATIO = 3.7795275591; 
+
+        function formatId(id) {
+            return String(id).padStart(4, '0'); 
+        }
+
+        function showMessage(text, isError = true) {
+            const messageElement = document.getElementById('message');
+            messageElement.textContent = text;
+            messageElement.style.display = 'block';
+            messageElement.className = 'show';
+            messageElement.style.backgroundColor = isError ? '#fef2f2' : '#ecfdf5';
+            messageElement.style.borderColor = isError ? '#fca5a5' : '#a7f3d0';
+            messageElement.style.color = isError ? '#b91c1c' : '#047857';
+        }
+        
+        function hideMessage() {
+            const messageElement = document.getElementById('message');
+            messageElement.className = '';
+            setTimeout(() => { messageElement.style.display = 'none'; }, 300);
+        }
+
+        function generateBulkLabels() {
+            const startId = parseInt(document.getElementById('startId').value);
+            const endId = parseInt(document.getElementById('endId').value);
+            const prefixText = document.getElementById('prefixText').value;
+            const labelHeightMM = parseInt(document.getElementById('labelHeight').value);
+            const labelColumns = parseInt(document.getElementById('labelColumns').value);
+            let barcodeFormat = document.getElementById('barcodeFormat').value; 
+            
+            const labelGrid = document.getElementById('labelGrid');
+            const generateButton = document.getElementById('generateButtonText');
+
+            generateButton.textContent = 'GENERATING...';
+            generateButton.parentNode.disabled = true;
+            hideMessage();
+            labelGrid.innerHTML = ''; 
+
+            // Validation
+            if (isNaN(startId) || isNaN(endId) || startId > endId || startId < 1 || isNaN(labelHeightMM) || isNaN(labelColumns) || labelHeightMM < 10 || labelColumns < 1) {
+                showMessage('❌ Error: Please check all ID ranges and custom dimensions.', true);
+                generateButton.textContent = 'GENERATE LABELS';
+                generateButton.parentNode.disabled = false;
+                return;
+            }
+            
+            const count = endId - startId + 1;
+            if (count > 2000) {
+                 showMessage(`⚠️ Warning: Generating a large batch (${count} labels). Browser may lag.`, false);
+            } else if (count > 0) {
+                 showMessage(`✅ Starting generation of ${count} labels.`, false);
+            }
+
+            // Apply custom CSS settings based on user input (live update)
+            const labelHeightPX = labelHeightMM * MM_TO_PX_RATIO;
+            const gridStyle = `repeat(${labelColumns}, 1fr)`;
+
+            labelGrid.style.gridTemplateColumns = gridStyle;
+
+            let style = document.getElementById('dynamic-styles');
+            if (!style) {
+                style = document.createElement('style');
+                style.id = 'dynamic-styles';
+                document.head.appendChild(style);
+            }
+            style.innerHTML = `.barcode-label { height: ${labelHeightPX}px !important; } 
+                               @media print { .barcode-label { height: ${labelHeightPX}px !important; } }`;
+
+            // Core Generation Loop
+            setTimeout(() => { 
+                for (let i = startId; i <= endId; i++) {
+                    let bookId = formatId(i);
+                    let displayId = bookId;
+                    let currentFormat = barcodeFormat; 
+
+                    if (currentFormat === 'EAN13' && bookId.length !== 12 && bookId.length !== 13) {
+                         currentFormat = 'CODE39';
+                         if (barcodeFormat === 'EAN13') showMessage(`⚠️ ID ${bookId} not 12/13 digits; switched to CODE 39.`, false);
+                    }
+                    
+                    const label = document.createElement('div');
+                    label.className = 'barcode-label';
+
+                    if (prefixText) {
+                        const prefixP = document.createElement('p');
+                        prefixP.className = 'label-prefix';
+                        prefixP.textContent = prefixText.toUpperCase();
+                        label.appendChild(prefixP);
+                    }
+                    
+                    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                    svg.id = 'barcode-' + i; 
+                    label.appendChild(svg);
+                    
+                    const idText = document.createElement('p');
+                    idText.className = 'barcode-id';
+                    idText.textContent = displayId;
+                    label.appendChild(idText);
+
+                    labelGrid.appendChild(label);
+                    
+                    JsBarcode(svg, bookId, {
+                        format: currentFormat, 
+                        displayValue: false, 
+                        margin: 2,
+                        width: 1.5, 
+                        height: labelHeightPX * 0.6
+                    });
+                }
+                
+                document.querySelector('.main-content h2').textContent = `Label Preview (${count} Labels - ${labelColumns} Columns)`;
+                generateButton.textContent = 'RE-GENERATE LABELS';
+                generateButton.parentNode.disabled = false;
+            }, 100);
+        }
+    </script>
+</body>
+</html>
